@@ -1,0 +1,15 @@
+name: astrbot_plugin_qq_bot_test
+display_name: QQ 官方机器人功能测试
+desc: 测试 QQ 官方机器人（qq_official / webhook）各项能力的调试插件
+version: v0.1.0
+author: Sham1k0
+repo: "https://github.com/shitianyaa/astrbot_plugin_qq_bot_test"
+astrbot_version: ">=4.26,<5"
+support_platforms:
+  - qq_official
+  - qq_official_webhook
+keywords:
+  - qq_official
+  - 官方机器人
+  - 测试
+  - 调试

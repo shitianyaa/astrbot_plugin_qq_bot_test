@@ -1,0 +1,26 @@
+{
+  "enabled": {
+    "description": "启用插件",
+    "type": "bool",
+    "default": true,
+    "hint": "关闭后所有测试指令不再响应。"
+  },
+  "auto_ack": {
+    "description": "自动回应按钮回调",
+    "type": "bool",
+    "default": true,
+    "hint": "收到 INTERACTION_CREATE 后调 PUT /interactions/{id}。关闭可观察客户端超时 loading 的表现（指令回调超时为 3 秒）。"
+  },
+  "ack_code": {
+    "description": "回应结果码",
+    "type": "int",
+    "default": 0,
+    "hint": "0=成功 1=操作失败 2=操作频繁 3=重复操作 4=没有权限 5=仅管理员操作。改成非 0 可测试客户端提示文案。"
+  },
+  "reply_after_click": {
+    "description": "点击后用 event_id 回消息",
+    "type": "bool",
+    "default": true,
+    "hint": "验证 INTERACTION_CREATE 的 event_id 能否作为被动回复凭据。"
+  }
+}
