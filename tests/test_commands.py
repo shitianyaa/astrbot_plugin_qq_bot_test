@@ -181,8 +181,25 @@ async def main() -> None:
     check("方括号候选各写法齐全", md.count("方括号") >= 5, str(md.count("方括号")))
     check("含判读说明", "转义生效" in md)
 
+    # ---------- /qqtex ----------
+    print("\n[5] /qqtex")
+    plugin, bot = make_plugin()
+    event = FakeEvent(group_id="G1")
+    await drain(plugin.cmd_latex(event))
+    _, _, payload = bot.api._http.calls[0]
+    check("msg_type=2", payload["msg_type"] == 2)
+    check("markdown 与 content 不共存", "content" not in payload)
+    md = payload["markdown"]["content"]
+    # 转义组与裸括号对照组必须同时在场，否则真机上没有比对基准。
+    check("含转义圆括号", "转义 \\(圆括号\\)" in md)
+    check("含裸括号对照", "对照 (圆括号)" in md)
+    check("含双美元分隔符", "$$双美元$$" in md)
+    check("含单美元分隔符", "$单美元$" in md)
+    check("含 environment 分隔符", "\\begin{equation}" in md)
+    check("含已知生效的正控组", "\\[方括号\\]" in md)
+
     # ---------- /qqbtnstyle ----------
-    print("\n[5] /qqbtnstyle")
+    print("\n[6] /qqbtnstyle")
     plugin, bot = make_plugin()
     event = FakeEvent(group_id="G1")
     await drain(plugin.cmd_button_styles(event))
@@ -195,7 +212,7 @@ async def main() -> None:
     check("含管理员权限", {"type": 1} in perms)
 
     # ---------- 非官方平台守卫 ----------
-    print("\n[6] 非官方平台")
+    print("\n[7] 非官方平台")
     plugin, bot = make_plugin(platform_name="aiocqhttp")
     event = FakeEvent(group_id="G1", platform="aiocqhttp")
     await drain(plugin.cmd_buttons(event))
@@ -203,7 +220,7 @@ async def main() -> None:
     check("给出了提示", any("仅支持" in r for r in event.results), str(event.results))
 
     # ---------- 互动回调链路 ----------
-    print("\n[7] 按钮点击 -> ack -> event_id 回复")
+    print("\n[8] 按钮点击 -> ack -> event_id 回复")
     plugin, bot = make_plugin()
     acks: list[tuple[str, int]] = []
 
@@ -248,7 +265,7 @@ async def main() -> None:
     check("记录了最近互动", plugin.last_interaction is not None)
 
     # ---------- /qqinter 状态面板 ----------
-    print("\n[8] /qqinter")
+    print("\n[9] /qqinter")
     ev = FakeEvent(group_id="G1")
     await drain(plugin.cmd_interaction_status(ev))
     check("有输出", bool(ev.results))

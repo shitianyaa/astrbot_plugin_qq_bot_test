@@ -4,6 +4,7 @@
 - /qqtest        环境自检，回显平台与会话信息
 - /qqmd          自定义 Markdown 消息（msg_type=2）
 - /qqesc         反斜杠转义是否生效（官方文档未定义）
+- /qqtex         LaTeX 分隔符判定（\\[ \\] 已确认生效，查 \\( \\) 等其余三组）
 - /qqbtn         Markdown + keyboard，含回调 / 指令 / 跳转三类按钮
 - /qqbtnstyle    四种按钮样式与权限限制
 - /qqinter       互动事件桥接状态
@@ -200,7 +201,7 @@ class QQBotTestPlugin(Star):
             f"发送者: {event.get_sender_id()}",
             f"群: {event.get_group_id() or '（单聊）'}",
             "",
-            "测试指令: /qqmd /qqesc /qqbtn /qqbtnstyle /qqinter",
+            "测试指令: /qqmd /qqesc /qqtex /qqbtn /qqbtnstyle /qqinter",
         ]
         yield event.plain_result("\n".join(lines))
 
@@ -304,6 +305,60 @@ class QQBotTestPlugin(Star):
         ok, detail = await self._send_raw(event, payload)
         if not ok:
             yield event.plain_result(f"转义验证失败\n{detail}")
+
+    @filter.command("qqtex", alias={"官测公式"})
+    async def cmd_latex(self, event: AstrMessageEvent):
+        """判定 QQ 渲染器启用了哪些 LaTeX 分隔符。
+
+        /qqesc 第 6 组已证实 ``\\[…\\]`` 是行间公式：夹在中间的普通文字会被
+        抽出来居中成独立一行，方括号消失，且双写反斜杠也挡不住。KaTeX
+        auto-render 的默认分隔符是一组四个，所以 ``\\(…\\)``（行内）多半也生效
+        ——而插件恰好给每个圆括号都加了反斜杠转义，必须确认。
+        """
+
+        event.stop_event()
+        if not self._enabled():
+            return
+        if not self._is_official(event):
+            yield event.plain_result("该指令仅支持 QQ 官方机器人平台。")
+            return
+
+        md = "\n".join(
+            [
+                "## LaTeX 分隔符判定",
+                "",
+                "**1 圆括号（关键）**",
+                # 转义组与对照组必须显示一致，否则 \( \) 就是行内公式
+                "转义 \\(圆括号\\)",
+                "对照 (圆括号)",
+                "",
+                "**2 美元符号**",
+                "双美元 $$双美元$$",
+                "单美元 $单美元$",
+                "",
+                "**3 environment 分隔符**",
+                "\\begin{equation}方程\\end{equation}",
+                "",
+                "**4 正控组**",
+                # 已知会居中，用来确认这条消息确实走了 LaTeX 渲染
+                "\\[方括号\\]",
+                "",
+                "***",
+                "判读：",
+                "1 组两行显示不一致 → `\\(` `\\)` 是行内公式，"
+                "插件必须停用圆括号的反斜杠转义。",
+                "2 组文字消失或变形 → 该美元分隔符生效，推文里的 $AAPL 需处理。",
+                "4 组应居中成独立一行；若它正常显示，说明本条没走 LaTeX，"
+                "则 1~3 组结论无效。",
+            ]
+        )
+        payload = qq_api.build_message_payload(
+            msg_type=qq_api.MSG_TYPE_MARKDOWN,
+            markdown={"content": md},
+        )
+        ok, detail = await self._send_raw(event, payload)
+        if not ok:
+            yield event.plain_result(f"LaTeX 判定失败\n{detail}")
 
     @filter.command("qqbtn", alias={"官测按钮"})
     async def cmd_buttons(self, event: AstrMessageEvent):
